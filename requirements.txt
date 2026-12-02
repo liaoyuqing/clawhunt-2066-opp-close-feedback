@@ -1,0 +1,8 @@
+# Runtime dependencies of the opportunity close service.
+# The service talks to PostgreSQL 16 through SQLAlchemy 2 and serves HTTP
+# through FastAPI.  No vendor SDK sends data outside the deployment.
+SQLAlchemy>=2.0,<3.0
+psycopg[binary]>=3.1
+alembic>=1.13
+fastapi>=0.110
+pydantic>=2.7,<3.0

@@ -1,0 +1,25 @@
+command: ac-states
+exit code: 0
+
+AC=AC1 | STEP=no_deal without lost_reason | EXPECTED=422 | MEASURED=422
+AC=AC1 | STEP=no_deal with an unknown reason | EXPECTED=422 | MEASURED=422
+AC=AC2 | STEP=deal_cents as a fractional number | EXPECTED=422 | MEASURED=422
+AC=AC2 | STEP=deal_cents as a negative number | EXPECTED=422 | MEASURED=422
+AC=AC1 | STEP=no_deal rules satisfied by a deal close | EXPECTED=200 | MEASURED=200
+AC=AC2 | STEP=integer cents accepted | EXPECTED=200 | MEASURED=200
+AC=AC3 | STEP=event published | EXPECTED=opportunity.closed | MEASURED=opportunity.closed
+AC=AC3 | STEP=subscribers triggered | EXPECTED=2 | MEASURED=2
+AC=AC4 | STEP=timeline entries written | EXPECTED=2 | MEASURED=2
+AC=AC2 | STEP=stored deal_cents | EXPECTED=128000 | MEASURED=128000
+AC=AC2 | STEP=satisfaction scores | EXPECTED=5/4 | MEASURED=5/4
+AC=AC3 | STEP=historical stat closed_count | EXPECTED=1 | MEASURED=1
+AC=AC3 | STEP=historical stat successful_count | EXPECTED=1 | MEASURED=1
+AC=AC3 | STEP=cooperated relation rows | EXPECTED=1 | MEASURED=1
+AC=AC3 | STEP=relation type and source | EXPECTED=cooperated/deal_record | MEASURED=cooperated/deal_record
+AC=AC4 | STEP=timeline rows | EXPECTED=2 | MEASURED=2
+AC=AC4 | STEP=distinct companies on the timeline | EXPECTED=2 | MEASURED=2
+AC=AC4 | STEP=entries carrying the closing summary | EXPECTED=2 | MEASURED=2
+AC=AC4 | STEP=entry kind | EXPECTED=opportunity_closed | MEASURED=opportunity_closed
+AC=scenario | STEP=demand item status after a deal | EXPECTED=deal | MEASURED=deal
+AC=scenario | STEP=opportunity status after close | EXPECTED=closed | MEASURED=closed
+ac-states: 21 lines written to docs/checks/ac-states.log
