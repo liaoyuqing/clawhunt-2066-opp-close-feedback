@@ -103,6 +103,9 @@ def company_pair(session: Session) -> dict:
     candidate = Company(org_id=org_id, site_id=site_id, name="候选方企业乙", created_by="fixture")
     session.add_all([requester, candidate])
     session.commit()
+    from helpers import CURRENT_TENANT
+
+    CURRENT_TENANT.update({"org_id": str(org_id), "site_id": str(site_id)})
     return {
         "org_id": org_id,
         "site_id": site_id,

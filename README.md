@@ -54,6 +54,20 @@ Set the variables in your shell or in the process manager of the deployment.
 
 ## 3. Prepare the database
 
+With Docker the database comes up on port 55432 and the schema is created by the
+same script:
+
+```
+docker compose up -d
+set OPPCLOSE_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55432/clawhunt2066
+set OPPCLOSE_ADMIN_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55432/postgres
+python scripts/prepare_db.py
+```
+
+Without Docker, point the two variables at an existing PostgreSQL 16 instance and
+run the same script; it creates the database when it is missing and then runs the
+migration to the head revision.
+
 ```
 python scripts/prepare_db.py
 ```
@@ -74,7 +88,19 @@ READY
 The script creates the database when it is missing and then runs the alembic
 migration to the head revision. It drops nothing, so it is safe to repeat.
 
-## 4. Run the service
+## 4. Caller identity
+
+Every request names the tenant it acts for. Both headers are mandatory and are
+answered with 422 when missing or malformed, so a caller that knows an identifier
+from another organisation gets 404 and no row is written for it:
+
+```
+X-Org-Id: <uuid>
+X-Site-Id: <uuid>
+X-Actor: <free text label, optional>
+```
+
+## 5. Run the service
 
 ```
 python -m uvicorn app.main:app --port 8080
@@ -95,7 +121,7 @@ Example close request body (the identifier comes from the opportunity table):
 }
 ```
 
-## 5. Run the tests
+## 6. Run the tests
 
 ```
 python -m pytest -o addopts= -q

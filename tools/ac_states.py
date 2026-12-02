@@ -109,18 +109,19 @@ def main() -> int:
 
         application = create_app()
         endpoint = "/api/opps/" + str(opportunity.id) + "/close"
+        headers = {"X-Org-Id": str(opportunity.org_id), "X-Site-Id": str(opportunity.site_id)}
 
         with TestClient(application) as client:
-            missing = client.post(endpoint, json={"outcome": "no_deal"})
+            missing = client.post(endpoint, json={"outcome": "no_deal"}, headers=headers)
             record("AC1", "no_deal without lost_reason", "422", missing.status_code)
 
-            outside = client.post(endpoint, json={"outcome": "no_deal", "lost_reason": "临时改变主意"})
+            outside = client.post(endpoint, json={"outcome": "no_deal", "lost_reason": "临时改变主意"}, headers=headers)
             record("AC1", "no_deal with an unknown reason", "422", outside.status_code)
 
-            fractional = client.post(endpoint, json={"outcome": "deal", "deal_cents": 12.5})
+            fractional = client.post(endpoint, json={"outcome": "deal", "deal_cents": 12.5}, headers=headers)
             record("AC2", "deal_cents as a fractional number", "422", fractional.status_code)
 
-            negative = client.post(endpoint, json={"outcome": "deal", "deal_cents": -1})
+            negative = client.post(endpoint, json={"outcome": "deal", "deal_cents": -1}, headers=headers)
             record("AC2", "deal_cents as a negative number", "422", negative.status_code)
 
             ok = client.post(
@@ -132,6 +133,7 @@ def main() -> int:
                     "feedback_b": 4,
                     "summary": "双方就年度场地与资源对接达成合作",
                 },
+                headers=headers,
             )
             record("AC1", "no_deal rules satisfied by a deal close", "200", ok.status_code)
             record("AC2", "integer cents accepted", "200", ok.status_code)

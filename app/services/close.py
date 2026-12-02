@@ -67,9 +67,25 @@ class CloseOutcome:
     relation_created: bool
 
 
-def get_opportunity(session: Session, opportunity_id: UUID) -> Opportunity | None:
-    """Return a not deleted opportunity row."""
+TenantScope = tuple[UUID, UUID]
+
+
+def get_opportunity(
+    session: Session,
+    opportunity_id: UUID,
+    scope: TenantScope | None = None,
+) -> Opportunity | None:
+    """Return a not deleted opportunity row, narrowed to one tenant when asked.
+
+    The caller's org and site come from the request headers, so an identifier
+    that belongs to another tenant is answered exactly like a missing one: the
+    service never writes a deal, a relation or a timeline entry for a tenant it
+    was not called on.
+    """
     stmt = select(Opportunity).where(Opportunity.id == opportunity_id, Opportunity.deleted_at.is_(None))
+    if scope is not None:
+        org_id, site_id = scope
+        stmt = stmt.where(Opportunity.org_id == org_id, Opportunity.site_id == site_id)
     return session.execute(stmt).scalar_one_or_none()
 
 
@@ -163,13 +179,14 @@ def close_opportunity(
     event_bus: EventBus | None = None,
     crm_client: CrmTimelinePort | None = None,
     config: AppConfig | None = None,
+    scope: TenantScope | None = None,
 ) -> CloseOutcome:
     """Close an opportunity and run the whole chain of side effects."""
     bus = event_bus if event_bus is not None else default_bus
     settings = config if config is not None else get_settings()
     crm = crm_client if crm_client is not None else StubCrmClient(settings.crm_base_url)
 
-    opportunity = get_opportunity(session, opportunity_id)
+    opportunity = get_opportunity(session, opportunity_id, scope)
     if opportunity is None:
         raise DomainError(404, "opportunity_not_found", "opportunity " + str(opportunity_id) + " does not exist")
     if opportunity.status == STATUS_CLOSED:
@@ -299,10 +316,11 @@ def reopen_opportunity(
     opportunity_id: UUID,
     actor: str,
     config: AppConfig | None = None,
+    scope: TenantScope | None = None,
 ) -> Opportunity:
     """Reopen an opportunity that sits on hold within the reopen window."""
     settings = config if config is not None else get_settings()
-    opportunity = get_opportunity(session, opportunity_id)
+    opportunity = get_opportunity(session, opportunity_id, scope)
     if opportunity is None:
         raise DomainError(404, "opportunity_not_found", "opportunity " + str(opportunity_id) + " does not exist")
     if opportunity.status != STATUS_ON_HOLD:
